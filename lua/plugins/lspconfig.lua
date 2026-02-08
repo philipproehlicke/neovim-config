@@ -2,31 +2,31 @@ return {
   {
     "neovim/nvim-lspconfig",
     dependencies = {
-      -- Automatically install LSPs and related tools to stdpath for Neovim
       { "williamboman/mason.nvim", config = true },
       "williamboman/mason-lspconfig.nvim",
       "WhoIsSethDaniel/mason-tool-installer.nvim",
 
-      -- Useful status updates for LSP.
       { "j-hui/fidget.nvim", opts = {} },
-
-      -- Allows extra capabilities provided by nvim-cmp
       "hrsh7th/cmp-nvim-lsp",
 
       {
         "folke/lazydev.nvim",
-        ft = "lua", -- only load on lua files
+        ft = "lua",
         opts = {
           library = {
             { path = "${3rd}/luv/library", words = { "vim%.uv" } },
           },
           lsp = {
-            enabled = false, -- ✅ Prevent lazydev from setting up lua_ls
+            enabled = false, -- prevent lazydev from configuring lua_ls
           },
         },
       },
     },
+
     config = function()
+      ---------------------------------------------------------------------------
+      -- LspAttach keymaps & features
+      ---------------------------------------------------------------------------
       vim.api.nvim_create_autocmd("LspAttach", {
         group = vim.api.nvim_create_augroup("kickstart-lsp-attach", { clear = true }),
         callback = function(event)
@@ -38,83 +38,32 @@ return {
           map("gd", require("telescope.builtin").lsp_definitions, "[G]oto [D]efinition")
           map("gr", require("telescope.builtin").lsp_references, "[G]oto [R]eferences")
           map("gI", require("telescope.builtin").lsp_implementations, "[G]oto [I]mplementation")
-
-          -- Jump to the type of the word under your cursor.
           map("<leader>D", require("telescope.builtin").lsp_type_definitions, "Type [D]efinition")
-
-          -- Fuzzy find all the symbols in your current document.
           map("<leader>ds", require("telescope.builtin").lsp_document_symbols, "[D]ocument [S]ymbols")
-
-          -- Fuzzy find all the symbols in your current workspace.
           map("<leader>ws", require("telescope.builtin").lsp_dynamic_workspace_symbols, "[W]orkspace [S]ymbols")
-
-          -- Rename the variable under your cursor.
-          --  Most Language Servers support renaming across files, etc.
           map("<leader>rn", vim.lsp.buf.rename, "[R]e[n]ame")
-          local function rename_blank()
-            local cur = vim.fn.expand("<cword>")
-            vim.ui.input({ prompt = ('Rename "%s" to: '):format(cur), default = "" }, function(new)
-              if new and #new > 0 then
-                vim.lsp.buf.rename(new)
-              end
-            end)
-          end
-          map("<leader>rN", rename_blank, "[R]ename (blank)")
 
-          -- Execute a code action, usually your cursor needs to be on top of an error
-          -- or a suggestion from your LSP for this to activate.
           map("<leader>ca", vim.lsp.buf.code_action, "[C]ode [A]ction", { "n", "x" })
-
-          -- This is not Goto Definition, this is Goto Declaration.
-          -- For example, in C this would take you to the header.
           map("gD", vim.lsp.buf.declaration, "[G]oto [D]eclaration")
 
-          -- The following two autocommands are used to highlight references of the
-          -- word under your cursor when your cursor rests there for a little while.
-          --    See `:help CursorHold` for information about when this is executed
-          --
-          -- When you move your cursor, the highlights will be cleared (the second autocommand).
           local client = vim.lsp.get_client_by_id(event.data.client_id)
+
           if client and client.supports_method(vim.lsp.protocol.Methods.textDocument_documentHighlight) then
-            local highlight_augroup = vim.api.nvim_create_augroup("kickstart-lsp-highlight", { clear = false })
+            local group = vim.api.nvim_create_augroup("kickstart-lsp-highlight", { clear = false })
+
             vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
               buffer = event.buf,
-              group = highlight_augroup,
+              group = group,
               callback = vim.lsp.buf.document_highlight,
             })
 
             vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI" }, {
               buffer = event.buf,
-              group = highlight_augroup,
+              group = group,
               callback = vim.lsp.buf.clear_references,
-            })
-
-            vim.api.nvim_create_autocmd("LspDetach", {
-              group = vim.api.nvim_create_augroup("kickstart-lsp-detach", { clear = true }),
-              callback = function(event2)
-                vim.lsp.buf.clear_references()
-                vim.api.nvim_clear_autocmds({ group = "kickstart-lsp-highlight", buffer = event2.buf })
-              end,
             })
           end
 
-          -- Automatically format the file when you save it.
-          -- if client and client.supports_method("textDocument/formatting") then
-          --   vim.api.nvim_create_autocmd("BufWritePre", {
-          --     buffer = event.buf,
-          --     callback = function()
-          --       vim.lsp.buf.format({ bufnr = event.buf, id = client.id })
-          --
-          --       -- print the client name and id to the console
-          --       print("Formatting with client: " .. client.name .. " (" .. client.id .. ")")
-          --     end,
-          --   })
-          -- end
-
-          -- The following code creates a keymap to toggle inlay hints in your
-          -- code, if the language server you are using supports them
-          --
-          -- This may be unwanted, since they displace some of your code
           if client and client.supports_method(vim.lsp.protocol.Methods.textDocument_inlayHint) then
             map("<leader>th", function()
               vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = event.buf }))
@@ -123,13 +72,15 @@ return {
         end,
       })
 
-      -- LSP servers and clients are able to communicate to each other what features they support.
-      --  By default, Neovim doesn't support everything that is in the LSP specification.
-      --  When you add nvim-cmp, luasnip, etc. Neovim now has *more* capabilities.
-      --  So, we create new capabilities with nvim cmp, and then broadcast that to the servers.
+      ---------------------------------------------------------------------------
+      -- Capabilities
+      ---------------------------------------------------------------------------
       local capabilities = vim.lsp.protocol.make_client_capabilities()
       capabilities = vim.tbl_deep_extend("force", capabilities, require("cmp_nvim_lsp").default_capabilities())
 
+      ---------------------------------------------------------------------------
+      -- Server configs
+      ---------------------------------------------------------------------------
       local servers = {
         lua_ls = {
           settings = {
@@ -147,6 +98,7 @@ return {
             },
           },
         },
+
         sqls = {
           settings = {
             sqls = {
@@ -159,6 +111,7 @@ return {
             },
           },
         },
+
         tailwindcss = {
           filetypes = {
             "html",
@@ -189,7 +142,10 @@ return {
         },
       }
 
-      local ensure_installed = vim.tbl_keys(servers or {})
+      ---------------------------------------------------------------------------
+      -- Mason
+      ---------------------------------------------------------------------------
+      local ensure_installed = vim.tbl_keys(servers)
 
       require("mason").setup()
       require("mason-tool-installer").setup({
@@ -197,16 +153,18 @@ return {
       })
 
       require("mason-lspconfig").setup({
-        ensure_installed = {},
         automatic_installation = false,
-        automatic_enable = true,
-        handlers = nil, -- ⛔ disable automatic setup of all servers
+        automatic_enable = false, -- IMPORTANT: we enable manually
       })
 
-      local lspconfig = require("lspconfig")
-      for server_name, config in pairs(servers) do
+      ---------------------------------------------------------------------------
+      -- Neovim 0.11 LSP setup
+      ---------------------------------------------------------------------------
+      for server, config in pairs(servers) do
         config.capabilities = vim.tbl_deep_extend("force", {}, capabilities, config.capabilities or {})
-        lspconfig[server_name].setup(config)
+
+        vim.lsp.config(server, config)
+        vim.lsp.enable(server)
       end
     end,
   },

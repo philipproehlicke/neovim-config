@@ -44,6 +44,12 @@ return {
       vim.keymap.set("n", "<leader>gg", "<cmd>Neogit<CR>", { desc = "Open Neogit" })
       vim.keymap.set("n", "<leader>gh", "<cmd>DiffviewFileHistory<CR>", { desc = "Diffview history" })
       vim.keymap.set("n", "<leader>gc", "<cmd>DiffviewFileHistory %<CR>", { desc = "Diffview history (file)" })
+      vim.keymap.set(
+        "n",
+        "<leader>gw",
+        "<cmd>DiffviewOpen HEAD --%<CR>",
+        { desc = "Diffview working tree vs history (file)" }
+      )
       vim.keymap.set("n", "<leader>gd", diff_with_selected_commit, { desc = "Diff with commit (file)" })
       vim.keymap.set("n", "<leader>gq", "<cmd>DiffviewClose<CR>", { desc = "Close Diffview" })
 
