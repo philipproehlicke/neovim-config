@@ -1,26 +1,38 @@
 return {
   { -- Collection of various small independent plugins/modules
-    'echasnovski/mini.nvim',
+    --  Check out: https://github.com/echasnovski/mini.nvim
+    "echasnovski/mini.nvim",
     config = function()
       -- Better Around/Inside textobjects
-      require('mini.ai').setup { n_lines = 500 }
+      require("mini.ai").setup({ n_lines = 500 })
 
       -- Add/delete/replace surroundings (brackets, quotes, etc.)
-      require('mini.surround').setup()
+      require("mini.surround").setup()
 
-      require('mini.notify').setup()
+      require("mini.notify").setup()
 
-      require('mini.icons').setup()
+      require("mini.icons").setup()
 
       -- Simple and easy statusline.
-      local statusline = require 'mini.statusline'
-      -- set use_icons to true if you have a Nerd Font
-      statusline.setup { use_icons = true }
+      local statusline = require("mini.statusline")
+      statusline.setup({
+        content = {
+          active = function()
+            local mode, mode_hl = statusline.section_mode({ trunc_width = 120 })
+            local filename = statusline.section_filename({ trunc_width = 140 })
+            local is_oil = vim.bo.filetype == "oil"
+            return statusline.combine_groups({
+              { hl = mode_hl,                  strings = { mode } },
+              is_oil and { hl = "MiniStatuslineOil", strings = { "O" } },
+              "%<", -- Mark general truncate point
+              { hl = "MiniStatuslineFilename", strings = { filename } },
+            })
+          end,
+        },
+        use_icons = true,
+      })
 
-      statusline.section_location = function()
-        return '%2l:%-2v'
-      end
-      --  Check out: https://github.com/echasnovski/mini.nvim
+      vim.api.nvim_set_hl(0, "MiniStatuslineOil", { fg = "#000000", bg = "#fabd2f", bold = true })
     end,
   },
 }

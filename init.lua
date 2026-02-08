@@ -121,6 +121,15 @@ vim.api.nvim_create_autocmd("TextYankPost", {
   end,
 })
 
+vim.api.nvim_create_autocmd({ "BufRead", "BufNewFile" }, {
+  pattern = ".env",
+  callback = function()
+    vim.bo.filetype = "dotenv"
+  end,
+})
+
+vim.keymap.set("n", "t", "<cmd>Floaterminal<CR>", { desc = "[T]oggle [T]erminal" })
+
 -- import from lua/custom/config/lazy.lua
 require("config.lazy")
 

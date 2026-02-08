@@ -48,7 +48,7 @@ return {
 
       -- Document existing key chains
       spec = {
-        { "<leader>c", group = "[C]ode",     mode = { "n", "x" } },
+        { "<leader>c", group = "[C]ode", mode = { "n", "x" } },
         { "<leader>d", group = "[D]ocument" },
         { "<leader>r", group = "[R]ename" },
         { "<leader>s", group = "[S]earch" },
@@ -70,6 +70,9 @@ return {
       },
       formatters_by_ft = {
         lua = { "stylua" },
+        go = { "goimports", "gofmt" },
+        sql = { "pg_format" },
+
         -- Conform can also run multiple formatters sequentially
         -- python = { "isort", "black" },
         --
@@ -77,12 +80,17 @@ return {
         -- is found.
         -- javascript = { { "prettierd", "prettier" } },
       },
+      formatters = {
+        stylua = {
+          prepend_args = { "--indent-type", "Spaces", "--indent-width", "2" },
+        },
+      },
     },
   },
 
   {
     "folke/tokyonight.nvim",
-    lazy = false,  -- make sure we load this during startup if it is your main colorscheme
+    lazy = false, -- make sure we load this during startup if it is your main colorscheme
     priority = 1000, -- make sure to load this before all the other start plugins
     config = function()
       vim.cmd.colorscheme("tokyonight-moon")

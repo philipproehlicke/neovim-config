@@ -8,7 +8,7 @@ return {
       "WhoIsSethDaniel/mason-tool-installer.nvim",
 
       -- Useful status updates for LSP.
-      { "j-hui/fidget.nvim",       opts = {} },
+      { "j-hui/fidget.nvim", opts = {} },
 
       -- Allows extra capabilities provided by nvim-cmp
       "hrsh7th/cmp-nvim-lsp",
@@ -19,6 +19,9 @@ return {
         opts = {
           library = {
             { path = "${3rd}/luv/library", words = { "vim%.uv" } },
+          },
+          lsp = {
+            enabled = false, -- ✅ Prevent lazydev from setting up lua_ls
           },
         },
       },
@@ -43,15 +46,20 @@ return {
           map("<leader>ds", require("telescope.builtin").lsp_document_symbols, "[D]ocument [S]ymbols")
 
           -- Fuzzy find all the symbols in your current workspace.
-          map(
-            "<leader>ws",
-            require("telescope.builtin").lsp_dynamic_workspace_symbols,
-            "[W]orkspace [S]ymbols"
-          )
+          map("<leader>ws", require("telescope.builtin").lsp_dynamic_workspace_symbols, "[W]orkspace [S]ymbols")
 
           -- Rename the variable under your cursor.
           --  Most Language Servers support renaming across files, etc.
           map("<leader>rn", vim.lsp.buf.rename, "[R]e[n]ame")
+          local function rename_blank()
+            local cur = vim.fn.expand("<cword>")
+            vim.ui.input({ prompt = ('Rename "%s" to: '):format(cur), default = "" }, function(new)
+              if new and #new > 0 then
+                vim.lsp.buf.rename(new)
+              end
+            end)
+          end
+          map("<leader>rN", rename_blank, "[R]ename (blank)")
 
           -- Execute a code action, usually your cursor needs to be on top of an error
           -- or a suggestion from your LSP for this to activate.
@@ -68,8 +76,7 @@ return {
           -- When you move your cursor, the highlights will be cleared (the second autocommand).
           local client = vim.lsp.get_client_by_id(event.data.client_id)
           if client and client.supports_method(vim.lsp.protocol.Methods.textDocument_documentHighlight) then
-            local highlight_augroup =
-                vim.api.nvim_create_augroup("kickstart-lsp-highlight", { clear = false })
+            local highlight_augroup = vim.api.nvim_create_augroup("kickstart-lsp-highlight", { clear = false })
             vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
               buffer = event.buf,
               group = highlight_augroup,
@@ -92,17 +99,17 @@ return {
           end
 
           -- Automatically format the file when you save it.
-          if client and client.supports_method("textDocument/formatting") then
-            vim.api.nvim_create_autocmd("BufWritePre", {
-              buffer = event.buf,
-              callback = function()
-                vim.lsp.buf.format({ bufnr = event.buf, id = client.id })
-
-                -- print the client name and id to the console
-                print("Formatting with client: " .. client.name .. " (" .. client.id .. ")")
-              end,
-            })
-          end
+          -- if client and client.supports_method("textDocument/formatting") then
+          --   vim.api.nvim_create_autocmd("BufWritePre", {
+          --     buffer = event.buf,
+          --     callback = function()
+          --       vim.lsp.buf.format({ bufnr = event.buf, id = client.id })
+          --
+          --       -- print the client name and id to the console
+          --       print("Formatting with client: " .. client.name .. " (" .. client.id .. ")")
+          --     end,
+          --   })
+          -- end
 
           -- The following code creates a keymap to toggle inlay hints in your
           -- code, if the language server you are using supports them
@@ -123,8 +130,6 @@ return {
       local capabilities = vim.lsp.protocol.make_client_capabilities()
       capabilities = vim.tbl_deep_extend("force", capabilities, require("cmp_nvim_lsp").default_capabilities())
 
-      -- Enable the following language servers
-      --  Feel free to add/remove any LSPs that you want here. They will automatically be installed.
       local servers = {
         lua_ls = {
           settings = {
@@ -142,28 +147,67 @@ return {
             },
           },
         },
-        -- ... etc. See `:help lspconfig-all` for a list of all the pre-configured LSPs
+        sqls = {
+          settings = {
+            sqls = {
+              connections = {
+                {
+                  driver = "postgresql",
+                  dataSourceName = "host=localhost port=5432 user=your_user password=your_pass dbname=your_db sslmode=disable",
+                },
+              },
+            },
+          },
+        },
+        tailwindcss = {
+          filetypes = {
+            "html",
+            "templ",
+            "javascript",
+            "typescript",
+            "react",
+            "svelte",
+            "vue",
+            "astro",
+          },
+          init_options = {
+            userLanguages = {
+              templ = "html",
+            },
+          },
+          settings = {
+            tailwindCSS = {
+              experimental = {
+                classRegex = {
+                  'class\\s*=\\s*{?\\s*"([^"]*)"?',
+                  "class\\s*=\\s*{?\\s*'([^']*)'?",
+                  "class\\s*=\\s*{?\\s*`([^`]*)`?",
+                },
+              },
+            },
+          },
+        },
       }
 
-      -- Ensure the servers and tools above are installed
       local ensure_installed = vim.tbl_keys(servers or {})
+
       require("mason").setup()
-      require("mason-tool-installer").setup({ ensure_installed = ensure_installed })
+      require("mason-tool-installer").setup({
+        ensure_installed = ensure_installed,
+      })
+
       require("mason-lspconfig").setup({
         ensure_installed = {},
-        automatic_installation = true,
+        automatic_installation = false,
         automatic_enable = true,
-        handlers = {
-          function(server_name)
-            local server = servers[server_name] or {}
-            -- This handles overriding only values explicitly passed
-            -- by the server configuration above. Useful when disabling
-            -- certain features of an LSP (for example, turning off formatting for ts_ls)
-            server.capabilities = vim.tbl_deep_extend("force", {}, capabilities, server.capabilities or {})
-            require("lspconfig")[server_name].setup(server)
-          end,
-        },
+        handlers = nil, -- ⛔ disable automatic setup of all servers
       })
+
+      local lspconfig = require("lspconfig")
+      for server_name, config in pairs(servers) do
+        config.capabilities = vim.tbl_deep_extend("force", {}, capabilities, config.capabilities or {})
+        lspconfig[server_name].setup(config)
+      end
     end,
   },
 }
