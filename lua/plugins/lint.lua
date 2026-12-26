@@ -20,16 +20,7 @@ return {
       })
 
       -- Show linting errors using Neovim's diagnostic system
-      vim.api.nvim_create_autocmd("User", {
-        pattern = "LintResult",
-        callback = function()
-          vim.diagnostic.set(
-            vim.api.nvim_get_current_buf(),
-            require("lint").get_linter_by_ft("yaml"),
-            require("lint").get_diagnostics()
-          )
-        end,
-      })
+      -- (nvim-lint publishes diagnostics itself; no manual wiring needed)
     end,
   },
 }

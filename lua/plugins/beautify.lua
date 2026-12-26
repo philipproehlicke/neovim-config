@@ -89,16 +89,28 @@ return {
   },
 
   {
-    "folke/tokyonight.nvim",
-    lazy = false, -- make sure we load this during startup if it is your main colorscheme
-    priority = 1000, -- make sure to load this before all the other start plugins
+    "catppuccin/nvim",
+    name = "catppuccin",
+    priority = 1000,
+    opts = {
+      flavour = "mocha",
+    },
     config = function()
-      vim.cmd.colorscheme("tokyonight-moon")
-
-      -- You can configure highlights by doing something like
-      vim.cmd.hi("Comment gui=none")
+      vim.cmd.colorscheme("catppuccin")
     end,
   },
+
+  -- {
+  --   "folke/tokyonight.nvim",
+  --   lazy = false, -- make sure we load this during startup if it is your main colorscheme
+  --   priority = 1000, -- make sure to load this before all the other start plugins
+  --   config = function()
+  --     vim.cmd.colorscheme("tokyonight-moon")
+  --
+  --     -- You can configure highlights by doing something like
+  --     vim.cmd.hi("Comment gui=none")
+  --   end,
+  -- },
 
   -- Highlight todo, notes, etc in comments
   {

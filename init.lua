@@ -77,20 +77,50 @@ vim.keymap.set("n", "<C-d>", "<C-d>zz", { desc = "Center the cursor after jumpin
 vim.keymap.set("n", "<C-u>", "<C-u>zz", { desc = "Center the cursor after jumping up" })
 
 -- Diagnostic keymaps
-vim.keymap.set("n", "<leader>dp", vim.diagnostic.get_prev, { desc = "Go to previous [D]iagnostic message" })
-vim.keymap.set("n", "<leader>dn", vim.diagnostic.get_next, { desc = "Go to next [D]iagnostic message" })
-vim.keymap.set("n", "<leader>er", vim.diagnostic.open_float, { desc = "Show diagnostic [E]rror messages" })
-vim.keymap.set("n", "<leader>qf", vim.diagnostic.setloclist, { desc = "Open diagnostic [Q]uickfix list" })
+vim.keymap.set(
+  "n",
+  "<leader>dp",
+  vim.diagnostic.get_prev,
+  { desc = "Go to previous [D]iagnostic message" }
+)
+vim.keymap.set(
+  "n",
+  "<leader>dn",
+  vim.diagnostic.get_next,
+  { desc = "Go to next [D]iagnostic message" }
+)
+vim.keymap.set(
+  "n",
+  "<leader>er",
+  vim.diagnostic.open_float,
+  { desc = "Show diagnostic [E]rror messages" }
+)
+vim.keymap.set(
+  "n",
+  "<leader>qf",
+  vim.diagnostic.setloclist,
+  { desc = "Open diagnostic [Q]uickfix list" }
+)
 
 -- Exit terminal mode in the builtin terminal with a shortcut that is a bit easier
 -- for people to discover. Otherwise, you normally need to press <C-\><C-n>, which
 -- is not what someone will guess without a bit more experience.
 -- vim.keymap.set("t", "<Esc>", "<C-\\><C-n>", { desc = "Exit terminal mode" })
-vim.keymap.set("t", "<Esc>", "<C-\\><C-n>", { noremap = true, silent = true, desc = "Exit terminal mode" })
+vim.keymap.set(
+  "t",
+  "<Esc>",
+  "<C-\\><C-n>",
+  { noremap = true, silent = true, desc = "Exit terminal mode" }
+)
 vim.keymap.set("n", "T", "<cmd>terminal<CR>", { desc = "Open a new [T]erminal" })
 
 -- Keybinds to make split navigation easier.
-vim.keymap.set("n", "<leader>v", "<C-w>v<cmd>Oil<CR>", { desc = "Split window [v]ertically and open Oil" })
+vim.keymap.set(
+  "n",
+  "<leader>v",
+  "<C-w>v<cmd>Oil<CR>",
+  { desc = "Split window [v]ertically and open Oil" }
+)
 vim.keymap.set("n", "<leader>ö", "<C-w>w", { desc = "Move to the next window" })
 
 -- keybind to open :Explorer easily
@@ -117,7 +147,12 @@ vim.api.nvim_create_autocmd("TextYankPost", {
   desc = "Highlight when yanking (copying) text",
   group = vim.api.nvim_create_augroup("highlight-yank", { clear = true }),
   callback = function()
-    vim.highlight.on_yank()
+    -- vim.hl.hl_op() is the Neovim 0.13+ replacement for vim.highlight.on_yank()
+    if vim.hl.hl_op then
+      vim.hl.hl_op()
+    else
+      vim.highlight.on_yank()
+    end
   end,
 })
 
@@ -128,9 +163,22 @@ vim.api.nvim_create_autocmd({ "BufRead", "BufNewFile" }, {
   end,
 })
 
-vim.keymap.set("n", "t", "<cmd>Floaterminal<CR>", { desc = "[T]oggle [T]erminal" })
+-- Then :make builds and populates the quickfix list
+-- (:copen) with clickable errors
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "cpp",
+  callback = function()
+    vim.opt_local.makeprg = table.concat({
+      '"/Users/Shared/Epic Games/UE_5.8/Engine/Build/BatchFiles/Mac/Build.sh"',
+      "Metin3_pre_001Editor Mac Development",
+      '-project="/Users/philipproehlicke/Documents/Unreal Projects/Metin3_pre_001/Metin3_pre_001.uproject"',
+    }, " ")
+  end,
+})
 
--- import from lua/custom/config/lazy.lua
+-- vim.keymap.set("n", "t", "<cmd>Floaterminal<CR>", { desc = "[T]oggle [T]erminal" })
+
+-- import from lua/config/lazy.lua
 require("config.lazy")
 
 -- the line beneath this is called `modeline`. see `:help modeline`

@@ -1,14 +1,14 @@
 return {
   {
     "neovim/nvim-lspconfig",
+    event = { "BufReadPre", "BufNewFile" },
+    lazy = false,
     dependencies = {
-      { "williamboman/mason.nvim", config = true },
-      "williamboman/mason-lspconfig.nvim",
+      "mason-org/mason.nvim",
+      "mason-org/mason-lspconfig.nvim",
       "WhoIsSethDaniel/mason-tool-installer.nvim",
-
       { "j-hui/fidget.nvim", opts = {} },
       "hrsh7th/cmp-nvim-lsp",
-
       {
         "folke/lazydev.nvim",
         ft = "lua",
@@ -39,8 +39,16 @@ return {
           map("gr", require("telescope.builtin").lsp_references, "[G]oto [R]eferences")
           map("gI", require("telescope.builtin").lsp_implementations, "[G]oto [I]mplementation")
           map("<leader>D", require("telescope.builtin").lsp_type_definitions, "Type [D]efinition")
-          map("<leader>ds", require("telescope.builtin").lsp_document_symbols, "[D]ocument [S]ymbols")
-          map("<leader>ws", require("telescope.builtin").lsp_dynamic_workspace_symbols, "[W]orkspace [S]ymbols")
+          map(
+            "<leader>ds",
+            require("telescope.builtin").lsp_document_symbols,
+            "[D]ocument [S]ymbols"
+          )
+          map(
+            "<leader>ws",
+            require("telescope.builtin").lsp_dynamic_workspace_symbols,
+            "[W]orkspace [S]ymbols"
+          )
           map("<leader>rn", vim.lsp.buf.rename, "[R]e[n]ame")
 
           map("<leader>ca", vim.lsp.buf.code_action, "[C]ode [A]ction", { "n", "x" })
@@ -48,7 +56,10 @@ return {
 
           local client = vim.lsp.get_client_by_id(event.data.client_id)
 
-          if client and client.supports_method(vim.lsp.protocol.Methods.textDocument_documentHighlight) then
+          if
+            client
+            and client:supports_method(vim.lsp.protocol.Methods.textDocument_documentHighlight)
+          then
             local group = vim.api.nvim_create_augroup("kickstart-lsp-highlight", { clear = false })
 
             vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
@@ -64,7 +75,7 @@ return {
             })
           end
 
-          if client and client.supports_method(vim.lsp.protocol.Methods.textDocument_inlayHint) then
+          if client and client:supports_method(vim.lsp.protocol.Methods.textDocument_inlayHint) then
             map("<leader>th", function()
               vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = event.buf }))
             end, "[T]oggle Inlay [H]ints")
@@ -76,7 +87,8 @@ return {
       -- Capabilities
       ---------------------------------------------------------------------------
       local capabilities = vim.lsp.protocol.make_client_capabilities()
-      capabilities = vim.tbl_deep_extend("force", capabilities, require("cmp_nvim_lsp").default_capabilities())
+      capabilities =
+        vim.tbl_deep_extend("force", capabilities, require("cmp_nvim_lsp").default_capabilities())
 
       ---------------------------------------------------------------------------
       -- Server configs
@@ -85,6 +97,10 @@ return {
         lua_ls = {
           settings = {
             Lua = {
+              workspace = {
+                library = vim.api.nvim_get_runtime_file("", true),
+                checkThirdParty = false,
+              },
               format = {
                 enable = true,
                 defaultConfig = {
@@ -93,19 +109,6 @@ return {
                   tab_width = "2",
                   max_line_length = "120",
                   trailing_table_separator = "smart",
-                },
-              },
-            },
-          },
-        },
-
-        sqls = {
-          settings = {
-            sqls = {
-              connections = {
-                {
-                  driver = "postgresql",
-                  dataSourceName = "host=localhost port=5432 user=your_user password=your_pass dbname=your_db sslmode=disable",
                 },
               },
             },
@@ -140,12 +143,24 @@ return {
             },
           },
         },
+
+        clangd = {
+          cmd = {
+            "clangd",
+            "--background-index",
+            "--header-insertion=iwyu",
+            "--completion-style=detailed",
+            "-j=4", -- limit indexing threads, UE's header count is huge
+          },
+        },
       }
 
       ---------------------------------------------------------------------------
       -- Mason
       ---------------------------------------------------------------------------
       local ensure_installed = vim.tbl_keys(servers)
+      -- delve (Go debugger for nvim-dap-go) is installed through Mason as well
+      table.insert(ensure_installed, "delve")
 
       require("mason").setup()
       require("mason-tool-installer").setup({
@@ -154,14 +169,15 @@ return {
 
       require("mason-lspconfig").setup({
         automatic_installation = false,
-        automatic_enable = false, -- IMPORTANT: we enable manually
+        automatic_enable = true,
       })
 
       ---------------------------------------------------------------------------
       -- Neovim 0.11 LSP setup
       ---------------------------------------------------------------------------
       for server, config in pairs(servers) do
-        config.capabilities = vim.tbl_deep_extend("force", {}, capabilities, config.capabilities or {})
+        config.capabilities =
+          vim.tbl_deep_extend("force", {}, capabilities, config.capabilities or {})
 
         vim.lsp.config(server, config)
         vim.lsp.enable(server)

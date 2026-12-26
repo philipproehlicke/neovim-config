@@ -22,7 +22,7 @@ return {
             local filename = statusline.section_filename({ trunc_width = 140 })
             local is_oil = vim.bo.filetype == "oil"
             return statusline.combine_groups({
-              { hl = mode_hl,                  strings = { mode } },
+              { hl = mode_hl, strings = { mode } },
               is_oil and { hl = "MiniStatuslineOil", strings = { "O" } },
               "%<", -- Mark general truncate point
               { hl = "MiniStatuslineFilename", strings = { filename } },
@@ -33,6 +33,9 @@ return {
       })
 
       vim.api.nvim_set_hl(0, "MiniStatuslineOil", { fg = "#000000", bg = "#fabd2f", bold = true })
+      vim.api.nvim_set_hl(0, "MiniStatuslineFilename", { link = "StatusLine" })
+      vim.api.nvim_set_hl(0, "MiniStatuslineInactive", { link = "StatusLineNC" })
+      vim.api.nvim_set_hl(0, "MsgArea", { bg = "#181825" })
     end,
   },
 }
