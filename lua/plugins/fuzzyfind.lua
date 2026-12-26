@@ -72,4 +72,23 @@ return {
       end, { desc = "[S]earch [N]eovim files" })
     end,
   },
+
+  -- Search and replace across multiple files with live preview
+  -- (in-buffer keys use <localleader>: <localleader>r = replace, <localleader>c = close)
+  {
+    "MagicDuck/grug-far.nvim",
+    keys = {
+      {
+        "<leader>sR",
+        function()
+          require("grug-far").open({ visualSelectionUsage = "auto-detect" })
+        end,
+        mode = { "n", "v" },
+        desc = "[S]earch and [R]eplace across files",
+      },
+    },
+    config = function()
+      require("grug-far").setup({})
+    end,
+  },
 }
